@@ -3,16 +3,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const API_URL = "http://localhost:8000";
 
     const petsList = document.getElementById("pets-list");
+    const addPetContainer = document.getElementById("add-pet-container");
     const addForm = document.getElementById("add-pet-form");
     const errorBox = document.getElementById("error-message");
-    const logoutBtn = document.getElementById("logout-btn");
+    const authBtn = document.getElementById("auth-btn");
 
     // Проверка токена
     const token = localStorage.getItem("access_token");
-    if (!token) {
-        window.location.href = "login.html";
-        return;
-    }
 
     // Функция для показа ошибок
     function showError(message) {
@@ -26,19 +23,36 @@ document.addEventListener("DOMContentLoaded", () => {
         errorBox.textContent = "";
     }
 
+    if (!token) {
+        authBtn.textContent = "Войти";
+        authBtn.onclick = () => { window.location.href = "login.html"; };
+        addPetContainer.classList.add("d-none");
+    } else {
+        authBtn.textContent = "Выйти";
+        authBtn.onclick = () => { 
+            localStorage.removeItem("access_token");
+            window.location.reload();
+        };
+        addPetContainer.classList.remove("d-none");
+    }
+
     // Функция для загрузки питомцев
     async function loadPets() {
         hideError();
         try {
-            const response = await fetch(`${API_URL}/api/pets`, {
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                }
-            });
+            const headers = {};
+            if (token) {
+                headers["Authorization"] = `Bearer ${token}`;
+            }
+
+            const response = await fetch(`${API_URL}/api/pets`, { headers });
 
             if (!response.ok) {
                 if (response.status === 401) {
                     throw new Error("Сессия истекла. Войдите снова.");
+                }
+                if (response.status === 403) {
+                    throw new Error("У вас нет прав на это действие.");
                 }
                 const data = await response.json();
                 throw new Error(data.message || data.error || "Ошибка загрузки");
@@ -78,17 +92,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const text = document.createElement("p");
             text.className = "card-text";
-            text.textContent = `Вид: ${pet.kind}, Возраст: ${pet.age}`;
-
-            const deleteBtn = document.createElement("button");
-            deleteBtn.className = "btn btn-danger btn-sm";
-            deleteBtn.textContent = "Удалить";
-            deleteBtn.onclick = () => deletePet(pet.id);
+            text.textContent = `Вид: ${pet.kind}, Возраст: ${pet.age}`;  
 
             // Собираем карточку
             cardBody.appendChild(title);
             cardBody.appendChild(text);
-            cardBody.appendChild(deleteBtn);
+            if (token) {
+                const deleteBtn = document.createElement("button");
+                deleteBtn.className = "btn btn-danger btn-sm";
+                deleteBtn.textContent = "Удалить";
+                deleteBtn.onclick = () => deletePet(pet.id);
+                cardBody.appendChild(deleteBtn);
+            }
             card.appendChild(cardBody);
             col.appendChild(card);
             petsList.appendChild(col);
@@ -107,6 +122,9 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             if (!response.ok) {
+                if (response.status === 403) {
+                    throw new Error("У вас нет прав на это действие.");
+                }
                 const data = await response.json();
                 throw new Error(data.message || data.error || "Ошибка удаления");
             }
@@ -150,12 +168,6 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (error) {
             showError(error.message);
         }
-    });
-
-    // Кнопка "Выйти"
-    logoutBtn.addEventListener("click", () => {
-        localStorage.removeItem("access_token");
-        window.location.href = "login.html";
     });
 
     loadPets();
