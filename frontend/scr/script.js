@@ -78,7 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const text = document.createElement("p");
             text.className = "card-text";
-            text.textContent = `Вид: ${pet.species}, Возраст: ${pet.age}, Владелец: ${pet.owner}`;
+            text.textContent = `Вид: ${pet.kind}, Возраст: ${pet.age}`;
 
             const deleteBtn = document.createElement("button");
             deleteBtn.className = "btn btn-danger btn-sm";
