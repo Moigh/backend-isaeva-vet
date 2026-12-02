@@ -6,10 +6,12 @@ from flask_swagger_ui import get_swaggerui_blueprint
 import os
 from dotenv import load_dotenv
 from flask_migrate import Migrate
+from flask_cors import CORS
 
 load_dotenv()
 
 app = Flask(__name__)
+CORS(app, supports_credentials=True)
 app.json.ensure_ascii = False
 
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL")
