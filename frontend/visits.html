@@ -10,14 +10,17 @@
     <div class="container mt-5">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h1 id="pet-name">🐾 Питомец</h1>
-            <a href="index.html" class="btn btn-outline-secondary">← Назад</a>
+            <div>
+                <a href="index.html" class="btn btn-outline-secondary me-2">← Назад</a>
+                <button id="auth-btn" class="btn btn-outline-primary">Войти</button>
+            </div>
         </div>
         
         <div id="visits-list" class="mb-4">
             <!-- Сюда JS выведет визиты -->
         </div>
 
-        <div class="p-4 bg-white rounded shadow-sm">
+        <div id="add-visit-container" class="p-4 bg-white rounded shadow-sm">
             <h3>Добавить визит</h3>
             <form id="add-visit-form">
                 <div class="row g-3">
