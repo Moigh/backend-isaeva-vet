@@ -86,9 +86,10 @@ document.addEventListener("DOMContentLoaded", () => {
             const cardBody = document.createElement("div");
             cardBody.className = "card-body";
 
-            const title = document.createElement("h5");
-            title.className = "card-title";
-            title.textContent = pet.name;
+            const title = document.createElement("a");
+            title.className = "card-title text-decoration-none text-dark";
+            title.textContent = pet.name; 
+            title.href = `pet.html?id=${pet.id}`;
 
             const text = document.createElement("p");
             text.className = "card-text";
