@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const response = await fetch(`${API_URL}/auth/register`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ login, password }) // Проверь, как называются поля в твоем бэке!
+                body: JSON.stringify({ login, password }) 
             });
 
             const data = await response.json();
@@ -23,8 +23,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw new Error(data.message || data.error || "Ошибка регистрации");
             }
 
-            // Успех! Можно сразу перенаправить на логин или сразу залогинить.
-            // Для простоты перенаправим на логин:
             window.location.href = "login.html";
 
         } catch (error) {
