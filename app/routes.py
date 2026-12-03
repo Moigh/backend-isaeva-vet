@@ -212,27 +212,26 @@ def post_visit(pet_id):
     if error:
         return jsonify(error), 400
 
-    with db.session.begin():
-        try:
-            visit_date = datetime.fromisoformat(data["date"])
-        except (ValueError, TypeError):
-            return jsonify({"error": "date must be ISO format", "field": "date"}), 400
+    try:
+        visit_date = datetime.fromisoformat(data["date"])
+    except (ValueError, TypeError):
+        return jsonify({"error": "date must be ISO format", "field": "date"}), 400
 
-        # правило: нельзя два визита на одно время
-        existing = Visit.query.filter_by(pet_id=pet_id, date=visit_date).first()
-        if existing:
-            return jsonify({
-                "error": "Pet already has a visit at this time",
-                "field": "date"
-            }), 409
+    # правило: нельзя два визита на одно время
+    existing = Visit.query.filter_by(pet_id=pet_id, date=visit_date).first()
+    if existing:
+        return jsonify({
+            "error": "Pet already has a visit at this time",
+            "field": "date"
+        }), 409
 
-        visit = Visit(
-            pet_id=pet_id,
-            date=visit_date,
-            reason=data.get("reason"),
-            diagnosis=data.get("diagnosis"),
-        )
-        db.session.add(visit)
+    visit = Visit(
+        pet_id=pet_id,
+        date=visit_date,
+        reason=data.get("reason"),
+        diagnosis=data.get("diagnosis"),
+    )
+    db.session.add(visit)
     
     return jsonify(visit.to_dict()), 201
 

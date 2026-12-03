@@ -11,7 +11,8 @@ from flask_cors import CORS
 load_dotenv()
 
 app = Flask(__name__)
-CORS(app, supports_credentials=True)
+CORS(app, supports_credentials=True, 
+         origins=["http://localhost:5500", "http://127.0.0.1:5500"])
 app.json.ensure_ascii = False
 
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL")
