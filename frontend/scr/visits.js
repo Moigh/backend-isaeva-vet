@@ -1,0 +1,144 @@
+document.addEventListener("DOMContentLoaded", () => {
+    const API_URL = "http://localhost:8000";
+
+    // ID питомца из адресной строки
+    const params = new URLSearchParams(window.location.search);
+    const petId = params.get("id");
+
+    const petNameHeader = document.getElementById("pet-name");
+    const visitsList = document.getElementById("visits-list");
+    const addVisitContainer = document.getElementById("add-visit-container");
+    const addVisitForm = document.getElementById("add-visit-form");
+    const errorBox = document.getElementById("error-message");
+    const authBtn = document.getElementById("auth-btn");
+
+    const token = localStorage.getItem("access_token");
+
+    function showError(message) {
+        errorBox.textContent = message;
+        errorBox.classList.remove("d-none");
+    }
+
+    function hideError() {
+        errorBox.classList.add("d-none");
+        errorBox.textContent = "";
+    }
+
+    if (!token) {
+        authBtn.textContent = "Войти";
+        authBtn.onclick = () => { window.location.href = "login.html"; };
+        addVisitContainer.classList.add("d-none");
+    } else {
+        authBtn.textContent = "Выйти";
+        authBtn.onclick = () => { 
+            localStorage.removeItem("access_token");
+            window.location.reload(); 
+        };
+        addVisitContainer.classList.remove("d-none");
+    }
+
+    // Загружаем данные
+    async function loadData() {
+        hideError();
+        if (!petId) {
+            addVisitContainer.classList.add("d-none");
+            showError("ID питомца не указан в ссылке.");
+            return;
+        }
+
+        try {
+            const headers = token ? { "Authorization": `Bearer ${token}` } : {};
+
+            // Сначала загружаем инфо о питомце, имя в заголовок
+            const petResponse = await fetch(`${API_URL}/api/pets/${petId}`, { headers });
+            if (petResponse.ok) {
+                const pet = await petResponse.json();
+                petNameHeader.textContent = `🐾 ${pet.name}`;
+            }
+
+            // визиты
+            const visitsResponse = await fetch(`${API_URL}/api/pets/${petId}/visits`, { headers });
+
+            if (!visitsResponse.ok) {
+                if (visitsResponse.status === 401) throw new Error("Сессия истекла. Войдите снова.");
+                if (visitsResponse.status === 403) throw new Error("У вас нет прав на просмотр этих визитов.");
+                if (visitsResponse.status === 404) throw new Error("Питомец не найден.");
+                const data = await visitsResponse.json().catch(() => ({}));
+                throw new Error(data.message || data.error || "Ошибка загрузки визитов");
+            }
+
+            const visits = await visitsResponse.json();
+            renderVisits(visits);
+
+        } catch (error) {
+            showError(error.message);
+        }
+    }
+
+    // Отрисовка визитов
+    function renderVisits(visits) {
+        visitsList.innerHTML = "";
+
+        if (!visits || visits.length === 0) {
+            visitsList.innerHTML = '<p class="text-muted text-center">У этого питомца пока нет записей о визитах.</p>';
+            return;
+        }
+
+        visits.forEach(visit => {
+            const card = document.createElement("div");
+            card.className = "card mb-3";
+
+            const cardBody = document.createElement("div");
+            cardBody.className = "card-body";
+
+            const title = document.createElement("h5");
+            title.className = "card-title";
+            title.textContent = `📅 ${visit.date}  -  ${visit.reason}`; 
+
+            const text = document.createElement("p");
+            text.className = "card-text";
+            text.textContent = `Диагноз: ${visit.diagnosis || "Не указан"}`;
+
+            cardBody.appendChild(title);
+            cardBody.appendChild(text);
+            card.appendChild(cardBody);
+            visitsList.appendChild(card);
+        });
+    }
+
+    // Прием из формы добавления визита
+    addVisitForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        hideError();
+
+        const date = document.getElementById("visit-date").value;
+        const reason = document.getElementById("visit-reason").value;
+        const diagnosis = document.getElementById("visit-diagnosis").value;
+
+        try {
+            const response = await fetch(`${API_URL}/api/pets/${petId}/visits`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({ date, reason, diagnosis })
+            });
+
+            if (!response.ok) {
+                if (response.status === 403) throw new Error("У вас нет прав на добавление визита.");
+                if (response.status === 409) throw new Error("На это время уже записан другой визит!");
+                const data = await response.json().catch(() => ({}));
+                throw new Error(data.message || data.error || "Ошибка добавления визита");
+            }
+
+            addVisitForm.reset();
+            loadData();
+
+        } catch (error) {
+            showError(error.message);
+        }
+    });
+
+    loadData();
+});

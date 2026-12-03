@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const title = document.createElement("a");
             title.className = "card-title text-decoration-none text-dark";
             title.textContent = pet.name; 
-            title.href = `pet.html?id=${pet.id}`;
+            title.href = `visits.html?id=${pet.id}`;
 
             const text = document.createElement("p");
             text.className = "card-text";
@@ -145,7 +145,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const name = document.getElementById("pet-name").value;
         const species = document.getElementById("pet-species").value;
         const age = parseInt(document.getElementById("pet-age").value);
-        const owner = document.getElementById("pet-owner").value;
 
         try {
             const response = await fetch(`${API_URL}/api/pets`, {
@@ -154,7 +153,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     "Content-Type": "application/json",
                     "Authorization": `Bearer ${token}`
                 },
-                body: JSON.stringify({ name, species, age, owner })
+                body: JSON.stringify({ name, species, age})
             });
 
             if (!response.ok) {
