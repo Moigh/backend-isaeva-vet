@@ -24,6 +24,22 @@ document.addEventListener("DOMContentLoaded", () => {
         errorBox.textContent = "";
     }
 
+    function formatDate(isoString) {
+        if (!isoString) return "Дата не указана";
+        
+        const date = new Date(isoString);
+        
+        if (isNaN(date.getTime())) return isoString; 
+
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+
+        return `${year}.${month}.${day} ${hours}:${minutes}`;
+    }
+
     if (!token) {
         authBtn.textContent = "Войти";
         authBtn.onclick = () => { window.location.href = "login.html"; };
@@ -93,7 +109,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const title = document.createElement("h5");
             title.className = "card-title";
-            title.textContent = `📅 ${visit.date}  -  ${visit.reason}`; 
+            const formattedDate = formatDate(visit.date); 
+            title.textContent = `📅 ${formattedDate} — ${visit.reason}`; 
 
             const text = document.createElement("p");
             text.className = "card-text";
