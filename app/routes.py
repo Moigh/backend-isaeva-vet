@@ -232,6 +232,7 @@ def post_visit(pet_id):
         diagnosis=data.get("diagnosis"),
     )
     db.session.add(visit)
+    db.session.commit()
     
     return jsonify(visit.to_dict()), 201
 
