@@ -48,8 +48,10 @@ document.addEventListener("DOMContentLoaded", () => {
             const response = await fetch(`${API_URL}/api/pets`, { headers });
 
             if (!response.ok) {
-                if (response.status === 401) {
-                    throw new Error("Сессия истекла. Войдите снова.");
+                if (response.status === 401) 
+                    {localStorage.removeItem("access_token");
+                    window.location.reload();
+                    return;
                 }
                 if (response.status === 403) {
                     throw new Error("У вас нет прав на это действие.");
