@@ -71,14 +71,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 const pet = await petResponse.json();
                 petNameHeader.textContent = `🐾 ${pet.name}`;
             }
+            else{
+                addVisitContainer.classList.add("d-none");
+                if (visitsResponse.status == 404) 
+                    throw new Error("Питомец не найден.");
+            }
 
             // визиты
             const visitsResponse = await fetch(`${API_URL}/api/pets/${petId}/visits`, { headers });
 
             if (!visitsResponse.ok) {
-                if (visitsResponse.status === 401) throw new Error("Сессия истекла. Войдите снова.");
-                if (visitsResponse.status === 403) throw new Error("У вас нет прав на просмотр этих визитов.");
-                if (visitsResponse.status === 404) throw new Error("Питомец не найден.");
                 const data = await visitsResponse.json().catch(() => ({}));
                 throw new Error(data.message || data.error || "Ошибка загрузки визитов");
             }

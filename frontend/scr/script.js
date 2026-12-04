@@ -182,6 +182,11 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             if (!response.ok) {
+                if (response.status == 401) {
+                    localStorage.removeItem("access_token");
+                    window.location.reload();
+                    return;
+                }
                 const data = await response.json();
                 throw new Error(data.message || data.error || "Ошибка добавления");
             }
@@ -215,6 +220,14 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             if (!response.ok) {
+                if (response.status == 401) {
+                    localStorage.removeItem("access_token");
+                    window.location.reload();
+                    return;
+                }
+                if (response.status == 403) {
+                    throw new Error("У вас нет прав на это действие.");
+                }
                 const data = await response.json().catch(() => ({}));
                 throw new Error(data.message || data.error || "Ошибка обновления");
             }
