@@ -75,8 +75,8 @@ def pet_owner_required(f):
     return wrapper
 
 
-def notify(event_type, pet_id=-1):
-    msg = {"type": event_type, "pet_id": pet_id}
+def notify(event_type, pet_id=-1, data=None):
+    msg = {"type": event_type, "pet_id": pet_id, "data": data}
     for q in client_queues:
         q.put(msg) 
 
@@ -139,7 +139,7 @@ def post_pet():
         owner_id=user.id,
     )
     db.session.add(pet)
-    notify("pet_updated")
+    notify("pet_updated", data=pet.name)
     db.session.commit()
     return jsonify(pet.to_dict()), 201
 
@@ -195,7 +195,7 @@ def update_pet(pet_id):
         if field in data:
             setattr(pet, field, data[field])
 
-    notify("pet_updated", pet_id)
+    notify("pet_updated", pet_id, data=pet.name)
     db.session.commit()
 
     return jsonify(pet.to_dict()), 200
@@ -207,7 +207,7 @@ def delete_pet(pet_id):
     db.session.delete(pet)
     db.session.commit()
 
-    notify("pet_updated", pet_id)
+    notify("pet_updated", pet_id, data=pet.name)
 
     return "", 204
 
