@@ -46,6 +46,9 @@ def start_timer():
 def log_print(response):
     duration = (time.perf_counter() - g.start_time) * 1000
     print(f"{request.method} {request.path} {response.status_code} {duration:.2f}ms")
+
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+
     return response
 
 # API
