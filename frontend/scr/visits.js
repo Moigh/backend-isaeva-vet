@@ -145,6 +145,11 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             if (!response.ok) {
+                if (response.status == 401) {
+                    localStorage.removeItem("access_token");
+                    window.location.reload();
+                    return;
+                }
                 if (response.status === 403) throw new Error("У вас нет прав на добавление визита.");
                 if (response.status === 409) throw new Error("На это время уже записан другой визит!");
                 const data = await response.json().catch(() => ({}));
@@ -161,13 +166,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
     loadData();
 
-    const eventSource = new EventSource(`${API_URL}/api/events`);
+    
+    const tokenForSSE = localStorage.getItem("access_token") || "";
+    const eventSource = new EventSource(`${API_URL}/api/events?token=${tokenForSSE}`);
+
+    eventSource.addEventListener('open', () => {
+        console.log("SSE соединение установлено!");
+    });
 
     eventSource.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        if (data.pet_id == petId) {
-            loadData();
+        try {
+            const data = JSON.parse(event.data);
+            console.log("Получено сообщение с сервера:", data);
+            
+            if (data.pet_id == petId) {
+                loadData();
+            }
+        } catch (e) {
+            console.error("Ошибка парсинга SSE:", e);
         }
+    };
+
+    eventSource.onerror = (err) => {
+        console.warn("SSE соединение разорвано.");
     };
 
     window.addEventListener('beforeunload', () => {

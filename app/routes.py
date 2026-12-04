@@ -9,11 +9,12 @@ import jwt
 import os
 import json
 import time
+import queue
 from datetime import datetime, timezone, timedelta
 from collections import defaultdict
 
 login_attempts = defaultdict(list)
-sse_messages = []
+client_queues = []
 
 def check_rate_limit(login):
     now = datetime.now(timezone.utc)
@@ -76,7 +77,8 @@ def pet_owner_required(f):
 
 def notify(event_type, pet_id=-1):
     msg = {"type": event_type, "pet_id": pet_id}
-    sse_messages.append(msg)
+    for q in client_queues:
+        q.put(msg) 
 
 
 def validate(data):
@@ -309,13 +311,23 @@ def logging_in():
 
 
 def sse_events():
+    # 1. Создаем персональную очередь для ЭТОЙ конкретной вкладки
+    client_queue = queue.Queue()
+    client_queues.append(client_queue)
+    
     def generate():
-        while True:
-            if sse_messages:
-                msg = sse_messages.pop(0)
-                # "data: " + JSON + два переноса строки
-                yield f"data: {json.dumps(msg)}\n\n"
-            time.sleep(1)
+        try:
+            yield f"data: {json.dumps({'type': 'connected'})}\n\n"
+            
+            while True:
+                try:
+                    msg = client_queue.get(timeout=1)
+                    yield f"data: {json.dumps(msg)}\n\n"
+                except queue.Empty:
+                    continue
+        finally:
+            if client_queue in client_queues:
+                client_queues.remove(client_queue)
     
     return Response(
         generate(),
@@ -323,6 +335,7 @@ def sse_events():
         headers={
             'Cache-Control': 'no-cache',
             'Connection': 'keep-alive',
+            'Access-Control-Allow-Origin': 'http://localhost:5500',
         }
     )
 

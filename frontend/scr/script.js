@@ -247,13 +247,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
     loadPets();
 
-    const eventSource = new EventSource(`${API_URL}/api/events`);
+    
+    const tokenForSSE = localStorage.getItem("access_token") || "";
+    const eventSource = new EventSource(`${API_URL}/api/events?token=${tokenForSSE}`);
+
+    eventSource.addEventListener('open', () => {
+        console.log("SSE соединение установлено");
+    });
 
     eventSource.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        if (data.type == "pet_updated") {
-            loadData();
+        try {
+            const data = JSON.parse(event.data);
+            console.log("Получено сообщение с сервера:", data);
+            
+            if (data.type == "pet_updated") {
+                loadPets();
+            }
+        } catch (e) {
+            console.error("Ошибка парсинга SSE:", e);
         }
+    };
+
+    eventSource.onerror = (err) => {
+        console.warn("SSE соединение разорвано.");
     };
 
     window.addEventListener('beforeunload', () => {
