@@ -233,4 +233,17 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     loadPets();
+
+    const eventSource = new EventSource(`${API_URL}/api/events`);
+
+    eventSource.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type == "pet_updated") {
+            loadData();
+        }
+    };
+
+    window.addEventListener('beforeunload', () => {
+        eventSource.close();
+    });
 });

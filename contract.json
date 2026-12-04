@@ -62,5 +62,7 @@
     "admin": { "username": "admin", "password": "admin" }
   },
 
-  "frontend_url": "http://localhost:5500"
+  "frontend_url": "http://localhost:5500",
+  
+  "realtime": { "type": "sse", "path": "/api/events" }
 }

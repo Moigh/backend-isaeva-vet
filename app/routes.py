@@ -1,16 +1,19 @@
 import base64
 import bcrypt
 from .models import db, Pet, Visit, User
-from flask import jsonify, request
+from flask import jsonify, request, Response
 from sqlalchemy import func
 from functools import wraps
 from flask import g
 import jwt
 import os
+import json
+import time
 from datetime import datetime, timezone, timedelta
 from collections import defaultdict
 
 login_attempts = defaultdict(list)
+sse_messages = []
 
 def check_rate_limit(login):
     now = datetime.now(timezone.utc)
@@ -71,6 +74,11 @@ def pet_owner_required(f):
     return wrapper
 
 
+def notify(event_type, pet_id=-1):
+    msg = {"type": event_type, "pet_id": pet_id}
+    sse_messages.append(msg)
+
+
 def validate(data):
     if not data:
         return {"error": "data is required", "field": None}
@@ -129,6 +137,7 @@ def post_pet():
         owner_id=user.id,
     )
     db.session.add(pet)
+    notify("pet_updated")
     db.session.commit()
     return jsonify(pet.to_dict()), 201
 
@@ -184,6 +193,7 @@ def update_pet(pet_id):
         if field in data:
             setattr(pet, field, data[field])
 
+    notify("pet_updated", pet_id)
     db.session.commit()
 
     return jsonify(pet.to_dict()), 200
@@ -194,6 +204,8 @@ def delete_pet(pet_id):
 
     db.session.delete(pet)
     db.session.commit()
+
+    notify("pet_updated", pet_id)
 
     return "", 204
 
@@ -232,6 +244,7 @@ def post_visit(pet_id):
         diagnosis=data.get("diagnosis"),
     )
     db.session.add(visit)
+    notify("visit_updated", pet_id)
     db.session.commit()
     
     return jsonify(visit.to_dict()), 201
@@ -293,6 +306,25 @@ def logging_in():
         algorithm="HS256"
     )
     return jsonify({"access_token": token}), 200
+
+
+def sse_events():
+    def generate():
+        while True:
+            if sse_messages:
+                msg = sse_messages.pop(0)
+                # "data: " + JSON + два переноса строки
+                yield f"data: {json.dumps(msg)}\n\n"
+            time.sleep(1)
+    
+    return Response(
+        generate(),
+        mimetype='text/event-stream',
+        headers={
+            'Cache-Control': 'no-cache',
+            'Connection': 'keep-alive',
+        }
+    )
 
 
 def pets_stats():

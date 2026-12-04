@@ -51,6 +51,11 @@ def log_print(response):
 
     return response
 
+@app.route('/api/events', methods=['GET'])
+def get_events():
+    return routes.sse_events()
+
+
 # API
 @app.route('/api/pets', methods=['POST'])
 def post_pet():

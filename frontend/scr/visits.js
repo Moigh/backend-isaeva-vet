@@ -158,4 +158,17 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     loadData();
+
+    const eventSource = new EventSource(`${API_URL}/api/events`);
+
+    eventSource.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.pet_id == petId) {
+            loadData();
+        }
+    };
+
+    window.addEventListener('beforeunload', () => {
+        eventSource.close();
+    });
 });
