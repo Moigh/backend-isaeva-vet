@@ -23,6 +23,18 @@ document.addEventListener("DOMContentLoaded", () => {
         errorBox.textContent = "";
     }
 
+    function openEditModal(pet) {
+        document.getElementById("edit-pet-id").value = pet.id;
+        document.getElementById("edit-pet-name").value = pet.name;
+        document.getElementById("edit-pet-species").value = pet.species || pet.kind; // подставь своё имя поля
+        document.getElementById("edit-pet-age").value = pet.age;
+
+        // Инициализируем и показываем модальное окно Bootstrap
+        const modalElement = document.getElementById("editPetModal");
+        const modal = new bootstrap.Modal(modalElement);
+        modal.show();
+    }
+
     if (!token) {
         authBtn.textContent = "Войти";
         authBtn.onclick = () => { window.location.href = "login.html"; };
@@ -101,6 +113,12 @@ document.addEventListener("DOMContentLoaded", () => {
             cardBody.appendChild(title);
             cardBody.appendChild(text);
             if (token) {
+                const editBtn = document.createElement("button");
+                editBtn.className = "btn btn-warning btn-sm mt-2 me-2";
+                editBtn.textContent = "Изменить";
+                editBtn.onclick = () => openEditModal(pet);
+                cardBody.appendChild(editBtn);
+
                 const deleteBtn = document.createElement("button");
                 deleteBtn.className = "btn btn-danger btn-sm";
                 deleteBtn.textContent = "Удалить";
@@ -170,6 +188,43 @@ document.addEventListener("DOMContentLoaded", () => {
 
             addForm.reset();
 
+            loadPets();
+
+        } catch (error) {
+            showError(error.message);
+        }
+    });
+
+    document.getElementById("edit-pet-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        hideError();
+
+        const id = document.getElementById("edit-pet-id").value;
+        const name = document.getElementById("edit-pet-name").value;
+        const kind = document.getElementById("edit-pet-species").value;
+        const age = parseInt(document.getElementById("edit-pet-age").value);
+
+        try {
+            const response = await fetch(`${API_URL}/api/pets/${id}`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({ name, kind, age}) 
+            });
+
+            if (!response.ok) {
+                const data = await response.json().catch(() => ({}));
+                throw new Error(data.message || data.error || "Ошибка обновления");
+            }
+
+            // Закрываем модальное окно
+            const modalElement = document.getElementById("editPetModal");
+            const modal = bootstrap.Modal.getInstance(modalElement);
+            modal.hide();
+
+            // Перезагружаем список, чтобы увидеть изменения
             loadPets();
 
         } catch (error) {
