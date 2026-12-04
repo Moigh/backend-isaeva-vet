@@ -48,12 +48,12 @@ document.addEventListener("DOMContentLoaded", () => {
             const response = await fetch(`${API_URL}/api/pets`, { headers });
 
             if (!response.ok) {
-                if (response.status === 401) 
-                    {localStorage.removeItem("access_token");
+                if (response.status == 401) {
+                    localStorage.removeItem("access_token");
                     window.location.reload();
                     return;
                 }
-                if (response.status === 403) {
+                if (response.status == 403) {
                     throw new Error("У вас нет прав на это действие.");
                 }
                 const data = await response.json();
@@ -72,7 +72,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function renderPets(pets) {
         petsList.innerHTML = "";
 
-        if (pets.length === 0) {
+        if (pets.length == 0) {
             petsList.innerHTML = '<p class="text-muted">Пока нет питомцев</p>';
             return;
         }
@@ -125,7 +125,12 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             if (!response.ok) {
-                if (response.status === 403) {
+                if (response.status == 401) {
+                    localStorage.removeItem("access_token");
+                    window.location.reload();
+                    return;
+                }
+                if (response.status == 403) {
                     throw new Error("У вас нет прав на это действие.");
                 }
                 const data = await response.json();
