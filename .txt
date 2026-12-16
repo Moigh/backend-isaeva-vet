@@ -29,3 +29,5 @@ SELECT * FROM "user";
 \c vetclinic
 
 & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres
+
+chcp 1251

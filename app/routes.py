@@ -1,16 +1,20 @@
 import base64
 import bcrypt
 from .models import db, Pet, Visit, User
-from flask import jsonify, request
+from flask import jsonify, request, Response
 from sqlalchemy import func
 from functools import wraps
 from flask import g
 import jwt
 import os
+import json
+import time
+import queue
 from datetime import datetime, timezone, timedelta
 from collections import defaultdict
 
 login_attempts = defaultdict(list)
+client_queues = []
 
 def check_rate_limit(login):
     now = datetime.now(timezone.utc)
@@ -71,6 +75,12 @@ def pet_owner_required(f):
     return wrapper
 
 
+def notify(event_type, pet_id=-1, data=None):
+    msg = {"type": event_type, "pet_id": pet_id, "data": data}
+    for q in client_queues:
+        q.put(msg) 
+
+
 def validate(data):
     if not data:
         return {"error": "data is required", "field": None}
@@ -129,6 +139,7 @@ def post_pet():
         owner_id=user.id,
     )
     db.session.add(pet)
+    notify("pet_updated", data=pet.name)
     db.session.commit()
     return jsonify(pet.to_dict()), 201
 
@@ -184,6 +195,7 @@ def update_pet(pet_id):
         if field in data:
             setattr(pet, field, data[field])
 
+    notify("pet_updated", pet_id, data=pet.name)
     db.session.commit()
 
     return jsonify(pet.to_dict()), 200
@@ -194,6 +206,8 @@ def delete_pet(pet_id):
 
     db.session.delete(pet)
     db.session.commit()
+
+    notify("pet_updated", pet_id, data=pet.name)
 
     return "", 204
 
@@ -212,27 +226,28 @@ def post_visit(pet_id):
     if error:
         return jsonify(error), 400
 
-    with db.session.begin():
-        try:
-            visit_date = datetime.fromisoformat(data["date"])
-        except (ValueError, TypeError):
-            return jsonify({"error": "date must be ISO format", "field": "date"}), 400
+    try:
+        visit_date = datetime.fromisoformat(data["date"])
+    except (ValueError, TypeError):
+        return jsonify({"error": "date must be ISO format", "field": "date"}), 400
 
-        # правило: нельзя два визита на одно время
-        existing = Visit.query.filter_by(pet_id=pet_id, date=visit_date).first()
-        if existing:
-            return jsonify({
-                "error": "Pet already has a visit at this time",
-                "field": "date"
-            }), 409
+    # правило: нельзя два визита на одно время
+    existing = Visit.query.filter_by(pet_id=pet_id, date=visit_date).first()
+    if existing:
+        return jsonify({
+            "error": "Pet already has a visit at this time",
+            "field": "date"
+        }), 409
 
-        visit = Visit(
-            pet_id=pet_id,
-            date=visit_date,
-            reason=data.get("reason"),
-            diagnosis=data.get("diagnosis"),
-        )
-        db.session.add(visit)
+    visit = Visit(
+        pet_id=pet_id,
+        date=visit_date,
+        reason=data.get("reason"),
+        diagnosis=data.get("diagnosis"),
+    )
+    db.session.add(visit)
+    notify("visit_updated", pet_id)
+    db.session.commit()
     
     return jsonify(visit.to_dict()), 201
 
@@ -293,6 +308,36 @@ def logging_in():
         algorithm="HS256"
     )
     return jsonify({"access_token": token}), 200
+
+
+def sse_events():
+    # 1. Создаем персональную очередь для ЭТОЙ конкретной вкладки
+    client_queue = queue.Queue()
+    client_queues.append(client_queue)
+    
+    def generate():
+        try:
+            yield f"data: {json.dumps({'type': 'connected'})}\n\n"
+            
+            while True:
+                try:
+                    msg = client_queue.get(timeout=1)
+                    yield f"data: {json.dumps(msg)}\n\n"
+                except queue.Empty:
+                    continue
+        finally:
+            if client_queue in client_queues:
+                client_queues.remove(client_queue)
+    
+    return Response(
+        generate(),
+        mimetype='text/event-stream',
+        headers={
+            'Cache-Control': 'no-cache',
+            'Connection': 'keep-alive',
+            'Access-Control-Allow-Origin': 'http://localhost:5500',
+        }
+    )
 
 
 def pets_stats():

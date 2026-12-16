@@ -1,5 +1,6 @@
 Flask
 Flask-swagger-ui
+flask-cors
 
 flask-sqlalchemy
 psycopg2-binary

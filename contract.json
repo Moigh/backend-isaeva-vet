@@ -60,5 +60,9 @@
     "token_field": "access_token",
     "owner_field": "owner_id",
     "admin": { "username": "admin", "password": "admin" }
-  }
+  },
+
+  "frontend_url": "http://localhost:5500",
+  
+  "realtime": { "type": "sse", "path": "/api/events" }
 }

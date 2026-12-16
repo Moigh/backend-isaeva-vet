@@ -83,4 +83,4 @@ EXPLAIN SELECT * FROM visit WHERE pet_id = 1;
 
 ## Интерфейс
 
-<!-- С лабы 4: скриншот, например ![Интерфейс](docs/screenshot.png) -->
+![Скриншот интерфейса ветклиники](screenshot.png)

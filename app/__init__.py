@@ -6,10 +6,13 @@ from flask_swagger_ui import get_swaggerui_blueprint
 import os
 from dotenv import load_dotenv
 from flask_migrate import Migrate
+from flask_cors import CORS
 
 load_dotenv()
 
 app = Flask(__name__)
+CORS(app, supports_credentials=True, 
+         origins=["http://localhost:5500", "http://127.0.0.1:5500"])
 app.json.ensure_ascii = False
 
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL")
@@ -43,7 +46,15 @@ def start_timer():
 def log_print(response):
     duration = (time.perf_counter() - g.start_time) * 1000
     print(f"{request.method} {request.path} {response.status_code} {duration:.2f}ms")
+
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+
     return response
+
+@app.route('/api/events', methods=['GET'])
+def get_events():
+    return routes.sse_events()
+
 
 # API
 @app.route('/api/pets', methods=['POST'])
