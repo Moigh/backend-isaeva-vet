@@ -5,28 +5,34 @@ document.addEventListener("DOMContentLoaded", () => {
     const petsList = document.getElementById("pets-list");
     const addPetContainer = document.getElementById("add-pet-container");
     const addForm = document.getElementById("add-pet-form");
-    const errorBox = document.getElementById("error-message");
     const authBtn = document.getElementById("auth-btn");
 
     // Проверка токена
+    function isTokenExpired(token) {
+    try {
+            const payload = JSON.parse(atob(token.split(".")[1]));
+            return payload.exp * 1000 < Date.now();
+        } catch { return true; }
+    }
+
     const token = localStorage.getItem("access_token");
+
+    if (isTokenExpired(token)) localStorage.removeItem("access_token");
 
     // Функция для показа ошибок
     function showError(message) {
-        errorBox.textContent = message;
-        errorBox.classList.remove("d-none");
-    }
-
-    // Функция для скрытия ошибок
-    function hideError() {
-        errorBox.classList.add("d-none");
-        errorBox.textContent = "";
+        const container = document.getElementById("toast-container");
+        const toast = document.createElement("div");
+        toast.className = "alert alert-danger shadow mb-2";
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 4000);
     }
 
     function openEditModal(pet) {
         document.getElementById("edit-pet-id").value = pet.id;
         document.getElementById("edit-pet-name").value = pet.name;
-        document.getElementById("edit-pet-species").value = pet.species || pet.kind; // подставь своё имя поля
+        document.getElementById("edit-pet-kind").value = pet.kind; 
         document.getElementById("edit-pet-age").value = pet.age;
 
         // Инициализируем и показываем модальное окно Bootstrap
@@ -50,7 +56,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Функция для загрузки питомцев
     async function loadPets() {
-        hideError();
         try {
             const headers = {};
             if (token) {
@@ -96,31 +101,36 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const card = document.createElement("div");
             card.className = "card";
+            card.style.backgroundColor = "#f3f3f3";
 
             const cardBody = document.createElement("div");
             cardBody.className = "card-body";
 
             const title = document.createElement("a");
-            title.className = "card-title text-decoration-none text-dark";
-            title.textContent = pet.name; 
+            title.className = "card-title link-primary link-underline-opacity-0 fs-4 fw-semibold";  
+            title.textContent = pet.name;
             title.href = `visits.html?id=${pet.id}`;
 
-            const text = document.createElement("p");
-            text.className = "card-text";
-            text.textContent = `Вид: ${pet.kind}, Возраст: ${pet.age}`;  
+            const kindEl = document.createElement("p");
+            kindEl.className = "card-text mt-3 mb-1 fw-semibold";
+            kindEl.textContent = `Вид: ${pet.kind ?? "—"}`;
+
+            const ageEl = document.createElement("p");
+            ageEl.className = "card-text fw-semibold";
+            ageEl.textContent = `Возраст: ${pet.age ?? "—"}`;
 
             // Собираем карточку
             cardBody.appendChild(title);
-            cardBody.appendChild(text);
+            cardBody.append(kindEl, ageEl);
             if (token) {
                 const editBtn = document.createElement("button");
-                editBtn.className = "btn btn-warning btn-sm mt-2 me-2";
+                editBtn.className = "btn btn-outline-primary btn-sm me-2 fw-semibold";
                 editBtn.textContent = "Изменить";
                 editBtn.onclick = () => openEditModal(pet);
                 cardBody.appendChild(editBtn);
 
                 const deleteBtn = document.createElement("button");
-                deleteBtn.className = "btn btn-danger btn-sm";
+                deleteBtn.className = "btn btn-outline-danger btn-sm fw-semibold";
                 deleteBtn.textContent = "Удалить";
                 deleteBtn.onclick = () => deletePet(pet.id);
                 cardBody.appendChild(deleteBtn);
@@ -133,7 +143,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Функция для удаления питомца
     async function deletePet(petId) {
-        hideError();
         try {
             const response = await fetch(`${API_URL}/api/pets/${petId}`, {
                 method: "DELETE",
@@ -165,11 +174,13 @@ document.addEventListener("DOMContentLoaded", () => {
     // Обработчик формы добавления
     addForm.addEventListener("submit", async (event) => {
         event.preventDefault();
-        hideError();
 
-        const name = document.getElementById("pet-name").value;
-        const species = document.getElementById("pet-species").value;
-        const age = parseInt(document.getElementById("pet-age").value);
+        const payload = {}
+        payload.name = document.getElementById("pet-name").value.trim();
+        if (document.getElementById("pet-kind").value.trim()) 
+            payload.kind = document.getElementById("pet-kind").value.trim();
+        if (document.getElementById("pet-age").value.trim()) 
+            payload.age = parseInt(document.getElementById("pet-age").value);
 
         try {
             const response = await fetch(`${API_URL}/api/pets`, {
@@ -178,7 +189,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     "Content-Type": "application/json",
                     "Authorization": `Bearer ${token}`
                 },
-                body: JSON.stringify({ name, species, age})
+                body: JSON.stringify(payload)
             });
 
             if (!response.ok) {
@@ -202,12 +213,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("edit-pet-form").addEventListener("submit", async (event) => {
         event.preventDefault();
-        hideError();
+
+        const payload = {}
+        payload.name = document.getElementById("edit-pet-name").value.trim();
+        if (document.getElementById("edit-pet-kind").value.trim()) 
+            payload.kind = document.getElementById("edit-pet-kind").value.trim();
+        if (document.getElementById("edit-pet-age").value.trim()) 
+            payload.age = parseInt(document.getElementById("edit-pet-age").value);
 
         const id = document.getElementById("edit-pet-id").value;
-        const name = document.getElementById("edit-pet-name").value;
-        const kind = document.getElementById("edit-pet-species").value;
-        const age = parseInt(document.getElementById("edit-pet-age").value);
 
         try {
             const response = await fetch(`${API_URL}/api/pets/${id}`, {
@@ -216,7 +230,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     "Content-Type": "application/json",
                     "Authorization": `Bearer ${token}`
                 },
-                body: JSON.stringify({ name, kind, age}) 
+                body: JSON.stringify(payload) 
             });
 
             if (!response.ok) {
