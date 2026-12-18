@@ -64,5 +64,12 @@
 
   "frontend_url": "http://localhost:5500",
   
-  "realtime": { "type": "sse", "path": "/api/events" }
+  "realtime": { "type": "sse", "path": "/api/events" },
+
+  "compose_service": "backend",
+  "second_service": {
+    "name": "reports",
+    "trigger": { "method": "POST", "path": "/api/pets/{id}/visits", "body": { "date": "2026-10-01T10:00:00", "reason": "Осмотр" } },
+    "expect_when_down": [502, 503, 504]
+  }
 }

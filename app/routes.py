@@ -7,6 +7,7 @@ from functools import wraps
 from flask import g
 import jwt
 import os
+import requests
 import json
 import time
 import queue
@@ -248,6 +249,16 @@ def post_visit(pet_id):
     db.session.add(visit)
     notify("visit_updated", pet_id)
     db.session.commit()
+
+    try:
+        r = requests.post(
+            os.environ.get("REPORT_URL", "http://reports:5001") + "/report",
+            json={"pet_id": pet_id, "date": data["date"]},
+            timeout=3,
+        )
+        r.raise_for_status()
+    except requests.RequestException:
+        return jsonify({"error": "report service unavailable"}), 503
     
     return jsonify(visit.to_dict()), 201
 
