@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
 
       - name: Установить backcheck
-        run: pip install --user "git+https://github.com/bozhedom/backcheck@v1
+        run: pip install --user git+https://github.com/bozhedom/backcheck@v1
 
       - name: Поднять проект и проверить лабы 1-5
         run: backcheck --lab 5 --all --ci
