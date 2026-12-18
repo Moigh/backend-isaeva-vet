@@ -9,19 +9,29 @@ document.addEventListener("DOMContentLoaded", () => {
     const visitsList = document.getElementById("visits-list");
     const addVisitContainer = document.getElementById("add-visit-container");
     const addVisitForm = document.getElementById("add-visit-form");
-    const errorBox = document.getElementById("error-message");
     const authBtn = document.getElementById("auth-btn");
+
+    // Проверка токена
+    function isTokenExpired(token) {
+    if (!token) return true;
+    try {
+            const payload = JSON.parse(atob(token.split(".")[1]));
+            return payload.exp * 1000 < Date.now();
+        } catch { return true; }
+    }
 
     const token = localStorage.getItem("access_token");
 
-    function showError(message) {
-        errorBox.textContent = message;
-        errorBox.classList.remove("d-none");
-    }
+    if (isTokenExpired(token)) localStorage.removeItem("access_token");
 
-    function hideError() {
-        errorBox.classList.add("d-none");
-        errorBox.textContent = "";
+    // Функция для показа ошибок
+    function showError(message) {
+        const container = document.getElementById("toast-container");
+        const toast = document.createElement("div");
+        toast.className = "alert alert-danger shadow mb-2";
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 4000);
     }
 
     function formatDate(isoString) {
@@ -55,7 +65,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Загружаем данные
     async function loadData() {
-        hideError();
         if (!petId) {
             addVisitContainer.classList.add("d-none");
             showError("ID питомца не указан в ссылке.");
@@ -73,7 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             else{
                 addVisitContainer.classList.add("d-none");
-                if (visitsResponse.status == 404) 
+                if (petResponse.status == 404) 
                     throw new Error("Питомец не найден.");
             }
 
@@ -128,7 +137,6 @@ document.addEventListener("DOMContentLoaded", () => {
     // Прием из формы добавления визита
     addVisitForm.addEventListener("submit", async (event) => {
         event.preventDefault();
-        hideError();
 
         const date = document.getElementById("visit-date").value;
         const reason = document.getElementById("visit-reason").value;

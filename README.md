@@ -13,14 +13,13 @@ API для ведения карточек питомцев: добавлени�
 
 ```bash
 git clone https://github.com/Moigh/backend-isaeva-vet
-cd backend-isaeva-vet
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python main.py
+Скопировать `.env.example` в `.env` и заполнить
+docker compose up --build -d
+docker compose exec backend python seed.py
 ```
 
 Сервис работает на `http://localhost:8000`. Запросы для демонстрации лежат в `requests.http`.
+Фронт работает на `http://localhost:5500`.
 
 ## Эндпоинты
 

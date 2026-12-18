@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from flask_migrate import Migrate
 from flask_cors import CORS
 
-load_dotenv()
+load_dotenv(override=True)
 
 app = Flask(__name__)
 CORS(app, supports_credentials=True, 

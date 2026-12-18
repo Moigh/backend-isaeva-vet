@@ -1,0 +1,34 @@
+name: backcheck-lab5
+
+on:
+  pull_request:
+    inputs:
+      backcheck-ref:
+        description: "Версия чекера (тег или ветка)"
+        type: string
+        default: v1
+      contract:
+        description: "Путь к contract.json"
+        type: string
+        default: contract.json
+
+jobs:
+  backcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Установить backcheck
+        run: pip install --user git+https://github.com/bozhedom/backcheck@v1
+
+      - name: Поднять проект и проверить лабы 1-5
+        run: backcheck --lab 5 --all --ci
+
+      - name: Логи контейнеров (если что-то упало)
+        if: failure()
+        run: docker compose logs --no-color --tail 200
