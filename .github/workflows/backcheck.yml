@@ -1,7 +1,7 @@
 name: backcheck-lab5
 
 on:
-  workflow_dispatch:
+  pull_request:
     inputs:
       backcheck-ref:
         description: "Версия чекера (тег или ветка)"
