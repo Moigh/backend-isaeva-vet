@@ -15,7 +15,6 @@ API для ведения карточек питомцев: добавлени�
 git clone https://github.com/Moigh/backend-isaeva-vet
 Скопировать `.env.example` в `.env` и заполнить
 docker compose up --build -d
-docker compose exec backend flask db upgrade
 docker compose exec backend python seed.py
 ```
 
